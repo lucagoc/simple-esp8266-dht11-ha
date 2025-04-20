@@ -28,6 +28,8 @@ float t = -1;
 
 unsigned long lastSensorUpdate = 0;
 unsigned long lastCheckTime = 0;
+unsigned long lastAutoScrollTime = 0; // Temps de la dernière transition automatique
+const unsigned long autoScrollInterval = 10000; // Intervalle de 10 secondes
 
 // Icônes
 const unsigned char epd_bitmap_humidity_mid_28dp[] PROGMEM = {
@@ -151,6 +153,13 @@ void loop() {
     t = dht.readTemperature();
     lastSensorUpdate = currentTime;
     needsRefresh = true;
+  }
+
+  // Transition automatique toutes les 10 secondes
+  if (currentTime - lastAutoScrollTime >= autoScrollInterval) {
+    lastAutoScrollTime = currentTime;
+    showTemperature = !showTemperature;
+    triggerAnimation = true;
   }
 
   // Vérifie régulièrement si mise à jour de l'écran nécessaire
