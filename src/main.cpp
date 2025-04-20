@@ -91,20 +91,27 @@ float easeOutCubic(float t) {
   return (--t) * t * t + 1;
 }
 
-// Animation de transition avec easing
-void animateTransition() {
+// Animation de transition avec easing (défilement vers la gauche)
+void animateTransition(bool fromTemp, bool toTemp) {
+  bool scrollLeft = fromTemp && !toTemp; // Temp vers humidité → gauche
+  bool scrollRight = !fromTemp && toTemp; // Humidité vers temp → droite
+
   for (int step = 0; step <= 100; step += ANIMATION_SPEED) {
-    float progress = step / 100.0; // Progression entre 0 et 1
-    float easedProgress = easeOutCubic(progress); // Applique l'easing
+    float progress = step / 100.0;
+    float easedProgress = easeOutCubic(progress);
     int16_t offset = easedProgress * SCREEN_WIDTH;
 
     display.clearDisplay();
 
-    drawScreenContent(offset, !showTemperature);               // Ancien affichage
-    drawScreenContent(offset - SCREEN_WIDTH, showTemperature); // Nouveau affichage
+    if (scrollLeft) {
+      drawScreenContent(-offset, fromTemp);
+      drawScreenContent(SCREEN_WIDTH - offset, toTemp);
+    } else if (scrollRight) {
+      drawScreenContent(offset, fromTemp);
+      drawScreenContent(-SCREEN_WIDTH + offset, toTemp);
+    }
 
     display.display();
-    // delay(1); // Ajuste la vitesse de l'animation
   }
 }
 
@@ -170,10 +177,11 @@ void loop() {
     lastCheckTime = currentTime;
 
     if (triggerAnimation) {
-      animateTransition();
+      bool previousState = !showTemperature; // On vient de l'inverse
+      animateTransition(previousState, showTemperature);
       triggerAnimation = false;
     }
-
+    
     if (needsRefresh) {
       refreshScreen();
     }
