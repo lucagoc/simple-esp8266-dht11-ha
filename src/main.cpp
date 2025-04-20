@@ -23,6 +23,9 @@ volatile bool showTemperature = true;
 volatile bool needsRefresh = true;
 volatile bool triggerAnimation = false;
 
+// Paramètres d'animation
+#define ANIMATION_SPEED 6 // Vitesse de l'animation (1-10)
+
 float h = -1;
 float t = -1;
 
@@ -90,7 +93,7 @@ float easeOutCubic(float t) {
 
 // Animation de transition avec easing
 void animateTransition() {
-  for (int step = 0; step <= 100; step += 2) {
+  for (int step = 0; step <= 100; step += ANIMATION_SPEED) {
     float progress = step / 100.0; // Progression entre 0 et 1
     float easedProgress = easeOutCubic(progress); // Applique l'easing
     int16_t offset = easedProgress * SCREEN_WIDTH;
