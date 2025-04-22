@@ -149,6 +149,7 @@ void IRAM_ATTR handleButtonPress() {
     triggerAnimation = true;
 
     screenOnHoldStart = millis(); // Maintient l'écran allumé pendant 10 secondes
+    lastAutoScrollTime = millis(); // Réinitialise le temps de défilement automatique
     if (isScreenOff) {
       display.ssd1306_command(SSD1306_DISPLAYON); // Allume l'écran
       isScreenOff = false;
