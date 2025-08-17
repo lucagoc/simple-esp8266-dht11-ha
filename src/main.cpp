@@ -2,6 +2,8 @@
 #include <Adafruit_SSD1306.h>
 #include <DHT.h>
 #include <Wire.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266HTTPClient.h>
 
 // Définition de la taille de l'écran
 #define SCREEN_WIDTH 128
@@ -192,8 +194,50 @@ void checkLightLevel() {
   }
 }
 
+// === Paramètres WiFi et Home Assistant ===
+const char* ssid = "MON_SUPER_SSID";
+const char* password = "Miku_123456789";
+#define HA_HOST "192.168.1.39" // Adresse IP Home Assistant
+#define HA_PORT 8123
+#define HA_TOKEN "MON_SUPER_TOKEN" // Remplacez par votre token
+
+// Entités Home Assistant à mettre à jour
+#define HA_ENTITY_TEMP "sensor.diy_sensor_temperature"
+#define HA_ENTITY_HUM "sensor.diy_sensor_humidity"
+
+void sendToHomeAssistant(float temp, float hum) {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  WiFiClient wifiClient;
+  HTTPClient http;
+  String url = String("http://") + HA_HOST + ":" + String(HA_PORT) + "/api/states/" + HA_ENTITY_TEMP;
+  String payload = "{\"state\": \"" + String(temp, 1) + "\", \"attributes\": {\"unit_of_measurement\": \"°C\"}}";
+  http.begin(wifiClient, url);
+  http.addHeader("Authorization", String("Bearer ") + HA_TOKEN);
+  http.addHeader("Content-Type", "application/json");
+  http.sendRequest("POST", payload);
+  http.end();
+
+  url = String("http://") + HA_HOST + ":" + String(HA_PORT) + "/api/states/" + HA_ENTITY_HUM;
+  payload = "{\"state\": \"" + String(hum, 1) + "\", \"attributes\": {\"unit_of_measurement\": \"%\"}}";
+  http.begin(wifiClient, url);
+  http.addHeader("Authorization", String("Bearer ") + HA_TOKEN);
+  http.addHeader("Content-Type", "application/json");
+  http.sendRequest("POST", payload);
+  http.end();
+}
+
 void setup() {
   Serial.begin(9600);
+
+  // Connexion WiFi pour Home Assistant
+  WiFi.begin(ssid, password);
+  Serial.print("Connexion WiFi...");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("Connecté !");
 
   if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
     Serial.println(F("Échec de l'initialisation de l'écran OLED"));
@@ -230,6 +274,11 @@ void loop() {
     t = dht.readTemperature();
     lastSensorUpdate = currentTime;
     needsRefresh = true;
+
+    // Envoi à Home Assistant
+    if (!isnan(t) && !isnan(h)) {
+      sendToHomeAssistant(t, h);
+    }
   }
 
   // Transition automatique toutes les 10 secondes
